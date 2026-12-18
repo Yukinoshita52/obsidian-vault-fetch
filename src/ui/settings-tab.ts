@@ -1,4 +1,4 @@
-import { App, PluginSettingTab, SecretComponent, Setting, requireApiVersion } from 'obsidian';
+import { App, PluginSettingTab, SecretComponent, Setting } from 'obsidian';
 import type { SettingDefinitionItem } from 'obsidian';
 import type VaultFetchPlugin from '../main';
 import { AddSourceModal, SourceOptionsModal } from './source-modal';
@@ -26,9 +26,7 @@ export class VaultFetchSettingsTab extends PluginSettingTab {
     const state = JSON.stringify({ ready: !!this.plugin.controller, error: this.plugin.initializationError,
       sources: this.plugin.controller?.settings.sources.map(source => [source.repository, source.name]) });
     if (state === this.indexedState) return;
-    if (requireApiVersion('1.13.0')) {
-      if (typeof this.update === 'function') this.update();
-    }
+    this.update();
     this.indexedState = state;
   }
 
@@ -39,19 +37,12 @@ export class VaultFetchSettingsTab extends PluginSettingTab {
     return () => { unsubscribe(); if (this.unsubscribe === unsubscribe) this.unsubscribe = undefined; };
   }
 
-  private refreshDefinitions(): void {
-    if (requireApiVersion('1.13.0')) {
-      if (typeof this.update === 'function') { this.update(); return; }
-    }
-    this.renderLegacy();
-  }
-
   private definitions(): TabDefinition[] {
     this.containerEl.addClass('vault-fetch');
     const controller = this.plugin.controller;
     if (!controller) {
       return [{ name: 'VaultFetch', desc: this.plugin.initializationError || t('loading'),
-        render: () => this.watch(() => this.refreshDefinitions()) }];
+        render: () => this.watch(() => this.update()) }];
     }
     return [
       { name: 'VaultFetch', desc: t('intro'), render: setting => { setting.setHeading(); } },
@@ -85,31 +76,13 @@ export class VaultFetchSettingsTab extends PluginSettingTab {
         let identities = JSON.stringify(controller.settings.sources.map(source => [source.repository, source.name]));
         const unwatch = this.watch(() => {
           const next = JSON.stringify(controller.settings.sources.map(source => [source.repository, source.name]));
-          if (next !== identities) { identities = next; this.refreshDefinitions(); }
+          if (next !== identities) { identities = next; this.update(); }
           else this.renderSources();
         });
         this.renderSources();
         return () => { unwatch(); list.remove(); if (this.list === list) this.list = undefined; };
       } },
     ];
-  }
-
-  // Older Obsidian versions render the same definitions through this compatibility entry point.
-  display(): void { this.renderLegacy(); }
-
-  private renderLegacy(): void {
-    this.hide(); this.containerEl.empty();
-    const render = (definition: SettingRow) => {
-      const setting = new Setting(this.containerEl).setName(definition.name);
-      if (definition.desc) setting.setDesc(definition.desc);
-      definition.render(setting);
-    };
-    for (const definition of this.definitions()) {
-      if ('type' in definition) {
-        new Setting(this.containerEl).setName(definition.heading).setHeading();
-        definition.items.forEach(render);
-      } else render(definition);
-    }
   }
 
   private renderSources(): void {

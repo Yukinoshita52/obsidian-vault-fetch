@@ -27,7 +27,7 @@ While submission is pending:
 
 After approval, install it from **Settings → Community plugins → Browse**. VaultFetch itself is updated using Obsidian's native update mechanism; it cannot install or update itself.
 
-Requires Obsidian **1.11.4+** for SecretStorage. The implementation avoids Node.js and Electron and uses the vault's configured directory. Desktop and mobile compatibility still depends on Obsidian exposing the required plugin lifecycle methods; VaultFetch checks them before writing plugin code.
+Requires Obsidian **1.13.0+** for SecretStorage and declarative settings. The implementation avoids Node.js and Electron and uses the vault's configured directory. Desktop and mobile compatibility still depends on Obsidian exposing the required plugin lifecycle methods; VaultFetch checks them before writing plugin code.
 
 ## Use a private repository
 

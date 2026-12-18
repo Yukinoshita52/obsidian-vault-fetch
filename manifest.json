@@ -1,8 +1,8 @@
 {
   "id": "vault-fetch",
   "name": "VaultFetch",
-  "version": "0.1.2",
-  "minAppVersion": "1.11.4",
+  "version": "0.2.0",
+  "minAppVersion": "1.13.0",
   "description": "Install and update plugins from private GitHub repositories using device-local credentials.",
   "author": "VaultFetch contributors",
   "isDesktopOnly": false
