@@ -1,17 +1,94 @@
-.vault-fetch .vault-fetch-intro { margin-bottom: 1.5em; color: var(--text-muted); }
-.vault-fetch .vault-fetch-muted { color: var(--text-muted); font-size: var(--font-ui-small); }
-.vault-fetch .vault-fetch-source { padding: 1em 0; border-top: 1px solid var(--background-modifier-border); }
-.vault-fetch .vault-fetch-repository { overflow-wrap: anywhere; }
+.vault-fetch .vault-fetch-muted,
+.vault-fetch .vf-hint,
+.vault-fetch .vf-summary {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
 .vault-fetch .vault-fetch-error { color: var(--text-error); overflow-wrap: anywhere; }
-.vault-fetch .vault-fetch-preview:not(:empty) { padding: 0.8em 1em; background: var(--background-secondary); border-radius: var(--radius-m); }
+.vault-fetch .vault-fetch-preview:not(:empty) { padding: .8em 1em; background: var(--background-secondary); border-radius: var(--radius-m); }
 .vault-fetch .vault-fetch-notes { white-space: pre-wrap; max-height: 12em; overflow-y: auto; }
-.vault-fetch .vault-fetch-empty { color: var(--text-muted); padding: 1em 0; }
-.vault-fetch .vault-fetch-source > .setting-item { gap: 0.5em; }
-.vault-fetch .vault-fetch-source > .setting-item .setting-item-control { flex-wrap: wrap; }
+.vault-fetch .setting-items:has(> .vault-fetch-row) {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.vault-fetch .setting-item.vault-fetch-row {
+  display: block;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  container-type: inline-size;
+}
+.vault-fetch .vf-hero {
+  background: var(--background-secondary);
+  border-radius: var(--radius-l);
+  padding: var(--size-4-5);
+  margin-bottom: var(--size-4-4);
+}
+.vault-fetch .vf-title,
+.vault-fetch .vf-section > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-3);
+}
+.vault-fetch .vf-title strong { font-size: var(--font-ui-large); font-weight: var(--font-semibold); }
+.vault-fetch .vf-icon { display: flex; color: var(--text-muted); }
+.vault-fetch .vf-title .vf-icon { color: var(--interactive-accent); --icon-size: 1.25em; }
+.vault-fetch .vf-summary { margin-top: var(--size-4-2); line-height: 1.5; }
+.vault-fetch .vf-actions.setting-item { padding: var(--size-4-4) 0 0; border: 0; background: transparent; }
+.vault-fetch .vf-actions .setting-item-info { display: none; }
+.vault-fetch .vf-actions .setting-item-control { flex: 1; justify-content: flex-start; }
+.vault-fetch .vf-section { border-top: 1px solid var(--background-modifier-border); }
+.vault-fetch .vf-section > summary {
+  list-style: none;
+  cursor: pointer;
+  color: var(--text-normal);
+  padding: var(--size-4-4) var(--size-4-1);
+}
+.vault-fetch .vf-section > summary::-webkit-details-marker { display: none; }
+.vault-fetch .vf-section > summary:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
+.vault-fetch .vf-section > summary:hover .vf-name { color: var(--text-accent); }
+.vault-fetch .vf-section[open] > summary .vf-icon:last-child { transform: rotate(90deg); }
+.vault-fetch .vf-hint { margin-inline-start: auto; text-align: end; }
+.vault-fetch .vf-body,
+.vault-fetch .vf-plugin {
+  padding: 0 var(--size-4-4);
+  margin-bottom: var(--size-4-3);
+  background: var(--background-primary-alt);
+  border-radius: var(--radius-l);
+}
+.vault-fetch :is(.vf-body,.vf-plugin) > .setting-item {
+  padding: var(--size-4-4) 0;
+  background: transparent;
+  gap: var(--size-4-3);
+}
+.vault-fetch :is(.vf-body,.vf-plugin) > .setting-item:first-child { border-top: 0; }
+.vault-fetch .vf-plugin .setting-item-name { font-weight: var(--font-medium); overflow-wrap: anywhere; }
+.vault-fetch .vf-plugin-controls [aria-expanded="true"] svg { transform: rotate(180deg); }
+.vault-fetch .vf-options { font-size: var(--font-ui-small); overflow-wrap: anywhere; }
+.vault-fetch .vf-options .setting-item:last-child { padding: var(--size-4-3) 0; margin-top: var(--size-4-3); }
+.vault-fetch .vf-body .external-link { white-space: nowrap; }
+.vault-fetch .vault-fetch-row .setting-item-control { flex-wrap: wrap; max-width: 100%; }
+@container (max-width: 420px) {
+  .vault-fetch .vf-plugin-controls.setting-item-control {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--size-4-2);
+    flex-wrap: nowrap;
+  }
+  .vault-fetch .vf-plugin-controls.setting-item-control button { flex: 1; width: auto; }
+  .vault-fetch .vf-plugin-controls .extra-setting-button { flex: none; }
+  .vault-fetch .vf-hero { padding: var(--size-4-4); }
+  .vault-fetch .vf-body .setting-item:has(.external-link) { flex-wrap: wrap; }
+  .vault-fetch .vf-body .setting-item:has(.external-link) .setting-item-info { flex-basis: 100%; }
+  .vault-fetch .vf-body .setting-item:has(.external-link) .setting-item-control { justify-content: flex-start; }
+  .vault-fetch .vf-section > summary { gap: var(--size-4-2); }
+}
 @media (max-width: 600px) {
-  .vault-fetch .setting-item { flex-wrap: wrap; gap: 0.6em; }
-  .vault-fetch .setting-item-info { flex-basis: 100%; }
+  .vault-fetch:not(:has(.vf-overview)) .setting-item { flex-wrap: wrap; gap: .6em; }
+  .vault-fetch:not(:has(.vf-overview)) .setting-item-info { flex-basis: 100%; }
   .vault-fetch .setting-item-control { margin-left: 0; max-width: 100%; }
   .vault-fetch input[type="text"] { max-width: 100%; }
 }
-.vault-fetch .vault-fetch-list-row { display: block; padding: 0; }

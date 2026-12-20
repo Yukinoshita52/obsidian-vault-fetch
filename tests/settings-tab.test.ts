@@ -4,24 +4,34 @@ import type VaultFetchPlugin from '../src/main';
 import { defaultSettings } from '../src/settings';
 
 const ui = vi.hoisted(() => {
+  const links: (string | undefined)[] = [];
   class Element {
     children: Element[] = [];
     parent?: Element;
+    open = false;
+    text = '';
+    setText(value: string) { this.text = value; }
+    createSpan() { return this.createDiv(); }
     addClass() { return this; }
     empty() { for (const child of this.children) child.parent = undefined; this.children = []; }
     remove() { if (this.parent) this.parent.children = this.parent.children.filter(child => child !== this); this.parent = undefined; }
     createDiv() { const child = new Element(); child.parent = this; this.children.push(child); return child; }
-    createEl() { return this.createDiv(); }
+    createEl(tag: string, opts?: { attr?: { href?: string } }) {
+      if (tag === 'a') links.push(opts?.attr?.href);
+      return this.createDiv();
+    }
     setAttr() { return this; }
   }
   class Row {
-    descEl = { createEl: vi.fn(() => ({})), prepend: vi.fn() };
+    descEl = new Element();
+    controlEl = new Element();
+    setDisabled() { return this; }
     settingEl: Element;
     constructor(parent: Element = new Element()) { this.settingEl = parent.createDiv(); }
     setName() { return this; } setDesc() { return this; } setHeading() { return this; }
     addComponent() { return this; } addToggle() { return this; } addButton() { return this; }
   }
-  return { Element, Row };
+  return { Element, Row, links };
 });
 vi.mock('obsidian', () => ({
   App: class {}, PluginSettingTab: class {
@@ -31,7 +41,7 @@ vi.mock('obsidian', () => ({
     getSettingDefinitions(): SettingDefinitionItem[] { return []; }
     update() { this.settingItems = this.getSettingDefinitions(); }
   },
-  Setting: ui.Row, SecretComponent: class {}, Modal: class {}, Notice: class {}, getLanguage: () => 'en',
+  setIcon: vi.fn(), Setting: ui.Row, SecretComponent: class {}, Modal: class {}, Notice: class {}, getLanguage: () => 'en',
 }));
 import { VaultFetchSettingsTab } from '../src/ui/settings-tab';
 
@@ -69,7 +79,7 @@ it('indexes added source identities without rebuilding the index for status-only
 
 it('reuses a native row without accumulating lists or allowing stale cleanup to unsubscribe its replacement', () => {
   const { tab, listeners } = setup();
-  const list = rows(tab.getSettingDefinitions()).at(-1)!;
+  const list = rows(tab.getSettingDefinitions())[0]!;
   const setting = new ui.Row();
   const first = list.render(setting as unknown as Setting, {} as SettingGroup);
   const second = list.render(setting as unknown as Setting, {} as SettingGroup);
@@ -81,15 +91,30 @@ it('reuses a native row without accumulating lists or allowing stale cleanup to 
   expect(setting.settingEl.children).toHaveLength(0); expect(listeners.size).toBe(0);
 });
 
-it('offers a read-only token link before linking and hides setup after linking', () => {
+it('opens GitHub access for setup and keeps the creation link when linked', () => {
   const { tab, controller } = setup();
   const credential = () => rows(tab.getSettingDefinitions()).find(row => row.name === 'Default GitHub credential')!;
   const setting = new ui.Row();
-  credential().render(setting as unknown as Setting, {} as SettingGroup);
-  expect(setting.descEl.createEl).toHaveBeenCalledWith('a', expect.objectContaining({
-    href: 'https://github.com/settings/personal-access-tokens/new?name=Obsidian-VaultFetch&expires_in=365&contents=read',
-  }));
+  const render = () => {
+    credential().render(setting as unknown as Setting, {} as SettingGroup);
+    return setting.settingEl.children[0]!.children[0]!;
+  };
+  ui.links.length = 0;
+  expect(render().open).toBe(true);
   controller.settings.secretName = 'local-name';
-  credential().render(setting as unknown as Setting, {} as SettingGroup);
-  expect(setting.descEl.createEl).toHaveBeenCalledTimes(1);
+  expect(render().open).toBe(false);
+  expect(ui.links).toEqual(Array(2).fill('https://github.com/settings/personal-access-tokens/new?name=Obsidian-VaultFetch&expires_in=365&contents=read'));
+});
+
+it('keeps update toggles searchable and shows a single collapsed group by default', () => {
+  const { tab } = setup();
+  const items = rows(tab.getSettingDefinitions());
+  expect(items.map(row => row.name)).toEqual(['Plugin manager', 'Default GitHub credential', 'Updates']);
+  const updates = items[2]!;
+  expect(updates.aliases).toContain('Check on startup');
+  const setting = new ui.Row();
+  updates.render(setting as unknown as Setting, {} as SettingGroup);
+  const section = setting.settingEl.children[0]!.children[0]!;
+  expect(section.open).toBe(false);
+  expect(section.children[0]?.children[2]?.text).toBe('Check on startup');
 });

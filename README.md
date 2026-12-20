@@ -10,7 +10,7 @@ Install and update Obsidian plugins from public or private **GitHub Releases**, 
 - Read private release assets through GitHub's authenticated asset API.
 - Follow the latest stable release or pin a specific release tag.
 - Check one source or all managed sources. Optional startup checks run after 15 seconds.
-- Automatic updates require both a global opt-in and a per-source opt-in. Pinned sources are excluded.
+- Enable startup checks and automatic updates under **Updates**, then opt in for each plugin under **Source options**. Pinned sources are excluded.
 - Keep existing plugin settings and enabled state when updating. Existing unmanaged plugins require explicit adoption.
 - Stage code, preserve code backups, roll back failed installations, and reconcile interrupted transactions at startup.
 - Use English or Simplified Chinese according to Obsidian's language.
@@ -25,7 +25,7 @@ Requires Obsidian **1.13.0+** for SecretStorage and declarative settings. The im
 
 1. Click **Create GitHub token** in VaultFetch settings. The link requests 365 days and read-only Contents access. Choose **Only select repositories**, select the plugin repositories and generate the token. Skip this step if you already have a suitable credential.
 2. In VaultFetch settings, link the credential using Obsidian's secret selector. Optionally override it for an individual source.
-3. Choose **Add plugin**, enter `owner/repository` or its HTTPS GitHub URL, then preview the release.
+3. In **Plugin manager**, choose **Add plugin**, enter `owner/repository` or its HTTPS GitHub URL, then preview the release.
 4. Review the identity and compatibility, approve adoption if a plugin with that ID already exists, then install.
 
 Leave the release tag empty to follow the latest stable release. Enter a tag to pin a version. Tags must match the manifest version, optionally with a `v` prefix.
