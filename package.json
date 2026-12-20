@@ -10,19 +10,27 @@
     "typecheck": "tsc --noEmit",
     "lint:compat": "eslint src --max-warnings 0",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run lint:compat && npm test && node scripts/validate-package.mjs"
+    "check": "npm run typecheck && npm run lint:compat && npm test && node scripts/validate-package.mjs && node --test scripts/community-check.mjs",
+    "release": "node scripts/release.mjs release",
+    "review": "node scripts/release.mjs review",
+    "review:status": "node scripts/release.mjs status",
+    "review:login": "node scripts/release.mjs login",
+    "review:logout": "node scripts/release.mjs logout",
+    "release:verify": "node scripts/release.mjs verify"
   },
   "dependencies": {
     "@noble/hashes": "2.4.0",
     "semver": "7.8.6"
   },
   "devDependencies": {
+    "@napi-rs/keyring": "2.1.3",
     "@types/node": "24.19.2",
     "@types/semver": "7.8.0",
     "esbuild": "0.28.2",
     "eslint": "9.39.5",
     "eslint-plugin-obsidianmd": "0.6.0",
     "obsidian": "1.14.4",
+    "playwright-core": "1.66.1",
     "typescript": "5.9.3",
     "typescript-eslint": "8.72.2",
     "vitest": "5.1.0"
