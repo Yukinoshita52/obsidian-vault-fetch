@@ -1,13 +1,15 @@
+import { VaultFetchError } from '../src/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { VaultFetchController } from '../src/controller';
 import { defaultSettings, parseSettings } from '../src/settings';
 import type { ControllerHost } from '../src/controller';
 import type { InstallOptions, ManagedSource, PluginBuild, PluginManifest, PreparedRelease, VaultFetchSettings } from '../src/types';
 
-const network = vi.hoisted(() => ({ prepare: vi.fn(), download: vi.fn() }));
+const network = vi.hoisted(() => ({ repositories: vi.fn(), prepare: vi.fn(), download: vi.fn() }));
 vi.mock('../src/core/github', async importOriginal => {
   const original = await importOriginal<typeof import('../src/core/github')>();
   return { ...original, GitHubClient: class {
+    repositories(...args: unknown[]) { return network.repositories(...args); }
     prepare(...args: unknown[]) { return network.prepare(...args); }
     download(...args: unknown[]) { return network.download(...args); }
   } };
@@ -221,5 +223,50 @@ describe('automatic update scope and recovery', () => {
     const parsed = parseSettings({ ...defaultSettings(), ignoredSensitiveField: 'synthetic-value' });
     expect(JSON.stringify(parsed)).not.toContain('synthetic-value');
     expect(() => parseSettings({ ...defaultSettings(), sources: [tracked(), tracked()] })).toThrow();
+  });
+});
+
+describe('plugin discovery', () => {
+  it('does not query GitHub without a linked credential or an explicit public search', async () => {
+    const { controller } = setup();
+    network.repositories.mockReset();
+    await controller.discover(1, '', '', () => true, vi.fn());
+    expect(network.repositories).not.toHaveBeenCalled();
+  });
+
+  it('skips non-plugins, managed repositories, duplicate IDs and VaultFetch itself', async () => {
+    const { controller, installer } = setup({ ...defaultSettings(), sources: [tracked()], secretName: 'default' });
+    const names = ['Example/sample', 'org/no-release', 'org/self', 'org/duplicate', 'org/good'];
+    network.repositories.mockResolvedValueOnce({ names, more: true });
+    network.prepare.mockImplementation(async (repo: string) => {
+      if (repo.endsWith('no-release')) throw new VaultFetchError('access', 'Missing', 404);
+      return { ...release('1.0.0', repo.endsWith('self') ? 'vault-fetch' : repo.endsWith('good') ? 'good' : 'sample-plugin'), repository: repo };
+    });
+    const found = vi.fn();
+    expect(await controller.discover(1, '', '', () => true, found)).toEqual({ more: true, skipped: 0 });
+    expect(network.prepare).toHaveBeenCalledTimes(4);
+    expect(found).toHaveBeenCalledTimes(1);
+    expect(found.mock.calls[0]?.[0].repository).toBe('org/good');
+    expect(installer.install).not.toHaveBeenCalled();
+  });
+
+  it('limits concurrency and drops stale results on credential change', async () => {
+    const { controller } = setup({ ...defaultSettings(), secretName: 'old' });
+    network.repositories.mockResolvedValueOnce({ names: Array(20).fill('org/sample'), more: false });
+    const found = vi.fn();
+    const work = controller.discover(1, '', '', () => true, found);
+    await Promise.resolve();
+    expect(network.prepare).toHaveBeenCalledTimes(3);
+    controller.settings.secretName = 'new';
+    await work;
+    expect(found).not.toHaveBeenCalled();
+    expect(network.prepare).toHaveBeenCalledTimes(3);
+  });
+
+  it('reports rate limits instead of rendering an empty list', async () => {
+    const { controller } = setup();
+    network.repositories.mockResolvedValueOnce({ names: ['org/example'], more: false });
+    network.prepare.mockRejectedValueOnce(new VaultFetchError('rate-limit', 'Limit', 429));
+    await expect(controller.discover(1, 'query', '', () => true, vi.fn())).rejects.toMatchObject({ code: 'rate-limit' });
   });
 });

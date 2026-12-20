@@ -25,10 +25,11 @@ Requires Obsidian **1.13.0+** for SecretStorage and declarative settings. The im
 
 1. Click **Create GitHub token** in VaultFetch settings. The link requests 365 days and read-only Contents access. Choose **Only select repositories**, select the plugin repositories and generate the token. Skip this step if you already have a suitable credential.
 2. In VaultFetch settings, link the credential using Obsidian's secret selector. Optionally override it for an individual source.
-3. In **Plugin manager**, choose **Add plugin**, enter `owner/repository` or its HTTPS GitHub URL, then preview the release.
-4. Review the identity and compatibility, approve adoption if a plugin with that ID already exists, then install.
+3. Choose a plugin in **Plugin manager** or filter by name, author or repository. Results show accessible repositories with a compatible stable release. Use **Load more** for the next batch. The key icon selects a separate credential for a new plugin.
+4. Select a plugin to see its version and release notes. The default follows the latest stable release. Selecting a specific version pins it and disables automatic updates. Tags must match the manifest version, optionally with a `v` prefix.
+5. Verify the repository and version before installing. **Replace code and manage** downloads the release again and preserves settings and enabled state. Only install plugins you trust.
 
-Leave the release tag empty to follow the latest stable release. Enter a tag to pin a version. Tags must match the manifest version, optionally with a `v` prefix.
+Without a token, enter keywords and choose **Search public repositories on GitHub**. You can also paste a GitHub URL or `owner/repository` and choose **Open repository** to select a release, including pre-release-only repositories.
 
 Updates preserve the target plugin's `data.json` and other non-code files. Automatic updates never silently reinstall a missing plugin or switch a managed plugin to a different ID. **Stop managing** removes only VaultFetch's source record; it does not uninstall the plugin.
 
@@ -46,7 +47,7 @@ Asset limits: manifest **64 KiB**, JavaScript **20 MiB**, CSS **2 MiB**. Downloa
 
 ## Privacy and recovery
 
-- VaultFetch contacts `api.github.com` for release metadata and assets. Obsidian's networking stack handles GitHub's download redirects. Repository links open only when clicked.
+- Opening the settings page with a linked credential fetches repository names, releases and manifests from `api.github.com`. Filtering is local. Choosing public search sends the query to GitHub. Installation downloads release assets. Obsidian's networking stack handles GitHub's download redirects. Repository links open only when clicked.
 - Credentials are read from Obsidian SecretStorage and attached to GitHub API requests. `data.json` stores secret names, source identities and preferences, not token values. VaultFetch does not synchronize secrets or claim they are portable between devices.
 - There is no telemetry, account service, vault-note upload or runtime dependency download.
 - Installing or updating a plugin executes that publisher's code. Choose sources you trust.

@@ -10,6 +10,10 @@ const ui = vi.hoisted(() => {
     parent?: Element;
     open = false;
     text = '';
+    value = '';
+    hidden = false;
+    oninput?: () => void;
+    onclick?: () => void;
     setText(value: string) { this.text = value; }
     createSpan() { return this.createDiv(); }
     addClass() { return this; }
@@ -117,4 +121,34 @@ it('keeps update toggles searchable and shows a single collapsed group by defaul
   const section = setting.settingEl.children[0]!.children[0]!;
   expect(section.open).toBe(false);
   expect(section.children[0]?.children[2]?.text).toBe('Check on startup');
+});
+
+it('filters the linked catalog locally and only sends the query on explicit public search', async () => {
+  const { tab, controller } = setup();
+  controller.settings.secretName = 'linked';
+  const discover = vi.fn(async (_page: number, query: string, _name: string, active: () => boolean,
+    add: (item: unknown) => void) => {
+    if (!query && active()) {
+      for (const name of ['Blue', 'Red']) add({ repository: 'example/' + name, manifest: { name, id: name.toLowerCase(), version: '1.0.0' } });
+    }
+    return { more: false, skipped: 0 };
+  });
+  Object.assign(controller, { discover, source: () => undefined });
+  const setting = new ui.Row();
+  const item = rows(tab.getSettingDefinitions())[0]!;
+  expect(discover).not.toHaveBeenCalled();
+  item.render(setting as unknown as Setting, {} as SettingGroup);
+  await Promise.resolve();
+  const group = setting.settingEl.children[0]!.children[2]!;
+  const search = group.children[0]!.children[0]!;
+  const cards = group.children[3]!;
+  expect(cards.children).toHaveLength(2);
+  search.value = 'blU';
+  search.oninput?.();
+  expect(cards.children.map(item => item.hidden)).toEqual([false, true]);
+  expect(discover).toHaveBeenCalledTimes(1);
+  group.children[2]!.children[0]!.onclick?.();
+  expect(discover.mock.calls[1]?.[1]).toBe('blU');
+  tab.hide();
+  expect(discover.mock.calls[1]?.[3]()).toBe(false);
 });

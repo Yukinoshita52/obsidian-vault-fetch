@@ -85,6 +85,46 @@ export class VaultFetchController {
     finally { this.active.delete(key); this.pending.delete(settled); finish(); this.changed(); }
   }
 
+  versions(repository: string, secretName: string) {
+    this.assertLive();
+    return this.client(secretName || this.settings.secretName).listReleases(repository, true);
+  }
+
+  async discover(page: number, query: string, secretName: string,
+    active: () => boolean, found: (release: PreparedRelease) => void): Promise<{ more: boolean; skipped: number }> {
+    this.assertLive();
+    const name = secretName || this.settings.secretName;
+    if (!query && !name) return { more: false, skipped: 0 };
+    // Public search is opt-in. Never send a linked token to the search endpoint.
+    const client = query ? new GitHubClient(this.host.transport, () => null) : this.client(name);
+    const { names, more } = await client.repositories(page, query);
+    let skipped = 0;
+    let stopped = false;
+    const valid = () => !stopped && !this.disposed && active() && name === (secretName || this.settings.secretName);
+    const worker = async () => {
+      while (valid()) {
+        const repo = names.shift();
+        if (!repo) break;
+        if (this.source(repo)) continue;
+        try {
+          const release = await client.prepare(repo);
+          if (!valid()) return;
+          this.validateRelease(release);
+          if (!this.settings.sources.some(s => s.pluginId === release.manifest.id)) found(release);
+        } catch (error) {
+          if (error instanceof VaultFetchError) {
+            if (error.status === 404 || ['asset', 'manifest', 'self', 'release', 'compatibility'].includes(error.code)) continue;
+            if (error.code === 'access' || error.code === 'too-large') { skipped++; continue; }
+          }
+          stopped = true;
+          throw error;
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: 3 }, worker));
+    return { more, skipped };
+  }
+
   async preview(repository: string, tag: string, secretName: string): Promise<PreparedRelease> {
     this.assertLive();
     const repo = normalizeRepository(repository);
@@ -126,7 +166,7 @@ export class VaultFetchController {
             const source: ManagedSource = {
               repository: release.repository, pluginId: release.manifest.id, name: release.manifest.name,
               secretName: request.secretName, pinnedTag: request.pinnedTag,
-              autoUpdate: existing?.autoUpdate ?? false, installedTag: release.tag, installedVersion: release.manifest.version,
+              autoUpdate: request.pinnedTag ? false : existing?.autoUpdate ?? false, installedTag: release.tag, installedVersion: release.manifest.version,
               transactionId,
             };
             next.sources = next.sources.filter(s => this.key(s.repository) !== this.key(release.repository));

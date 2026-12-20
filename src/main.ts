@@ -1,10 +1,9 @@
 import { App, Notice, Plugin } from 'obsidian';
 import { PluginInstaller } from './core/installer';
 import { VaultFetchController, safeError } from './controller';
-import { createObsidianHost } from './obsidian-host';
+import { createObsidianHost, openSettings } from './obsidian-host';
 import { parseSettings } from './settings';
 import { VaultFetchSettingsTab } from './ui/settings-tab';
-import { AddSourceModal } from './ui/source-modal';
 import { t } from './ui/strings';
 
 const SESSION = Symbol.for('vault-fetch.install-session');
@@ -84,7 +83,7 @@ export default class VaultFetchPlugin extends Plugin {
 
   openAddSource(): void {
     if (!this.controller) { new Notice(this.initializationError || 'VaultFetch is starting. Try again shortly.'); return; }
-    new AddSourceModal(this.app, this).open();
+    openSettings(this.app, this.manifest.id);
   }
 
   async run(work: () => Promise<unknown>): Promise<void> {

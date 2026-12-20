@@ -18,6 +18,12 @@ function registry(app: App): CommunityPlugins | undefined {
   return (app as App & { plugins?: CommunityPlugins }).plugins;
 }
 
+export function openSettings(app: App, id: string): void {
+  const settings = (app as App & { setting: { open(): void; openTabById(id: string): void } }).setting;
+  settings.open();
+  settings.openTabById(id);
+}
+
 export function createObsidianHost(app: App, signal?: AbortSignal) {
   const adapter = app.vault.adapter;
   const files: FileStore = {

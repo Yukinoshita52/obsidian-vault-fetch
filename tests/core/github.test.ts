@@ -147,3 +147,20 @@ describe('GitHub release client', () => {
     await expect(new GitHubClient(short, () => null).prepare('example/sample')).rejects.toMatchObject({ code: 'asset' });
   });
 });
+
+describe('repository picker', () => {
+  it('pages through readable repositories and ignores malformed or inaccessible entries', async () => {
+    const http = new Transport().reply([...Array(47).fill({ full_name: 'user/plugin', private: true }),
+      { full_name: 'org/hidden', permissions: { pull: false } }, { full_name: 'org/disabled', disabled: true }, { full_name: '../invalid' }]);
+    expect(await new GitHubClient(http, () => 'test').repositories(2)).toEqual({ names: ['user/plugin'], more: true });
+    expect(http.calls[0]?.url).toBe('https://api.github.com/user/repos?sort=pushed&per_page=50&page=2');
+    expect(http.calls[0]?.headers.Authorization).toBe('Bearer test');
+  });
+
+  it('encodes explicit public queries and excludes private results', async () => {
+    const http = new Transport().reply({ items: [{ full_name: 'a/b', private: true }, { full_name: 'c/d', private: false }] });
+    expect(await new GitHubClient(http, () => null).repositories(1, 'abc&test')).toEqual({ names: ['c/d'], more: false });
+    expect(http.calls[0]?.url).toContain('q=abc%26test%20is%3Apublic&');
+    expect(http.calls[0]?.headers.Authorization).toBeUndefined();
+  });
+});

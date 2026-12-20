@@ -160,6 +160,23 @@ export class GitHubClient {
     catch { throw new VaultFetchError('release', 'GitHub returned invalid release metadata.'); }
   }
 
+  async repositories(page: number, publicSearch = ''): Promise<{ names: string[]; more: boolean }> {
+    const size = publicSearch ? 10 : 50;
+    const result = await this.json(publicSearch
+      ? `/search/repositories?q=${encodeURIComponent(publicSearch + ' is:public')}&per_page=${size}&page=${page}`
+      : `/user/repos?sort=pushed&per_page=${size}&page=${page}`);
+    const items = publicSearch ? object(result)?.items : result;
+    if (!Array.isArray(items)) throw new VaultFetchError('repository', 'GitHub returned an invalid repository list.');
+    const names = new Set<string>();
+    for (const item of items) {
+      const repo = object(item);
+      if (!repo || typeof repo.full_name !== 'string' || repo.disabled || object(repo.permissions)?.pull === false) continue;
+      if (publicSearch && repo.private !== false) continue;
+      try { names.add(normalizeRepository(repo.full_name)); } catch { /* Skip invalid names. */ }
+    }
+    return { names: [...names], more: items.length === size && (!publicSearch || page * size < Number(object(result)?.total_count)) };
+  }
+
   async listReleases(input: string, includePrerelease = false): Promise<ReleaseSummary[]> {
     const repository = normalizeRepository(input);
     const releases: ReleaseSummary[] = [];
