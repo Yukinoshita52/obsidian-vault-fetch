@@ -16,17 +16,13 @@
 
 ## 安装 VaultFetch
 
-当前已按社区目录要求准备发布文件，**尚未在官方目录上架**。公开 GitHub 仓库不代表已经通过审核。
-
-审核前，可从 [Release](https://github.com/Yukinoshita52/obsidian-vault-fetch/releases/latest) 下载 `main.js`、`manifest.json`、`styles.css`，放入仓库配置目录的 `plugins/vault-fetch/`，刷新已安装插件列表并启用。
-
-审核通过后，可从「设置 → 第三方插件 → 浏览」安装。VaultFetch 自身使用 Obsidian 原生更新机制，不会自行安装或更新自身。
+在 Obsidian「设置 → 第三方插件 → 浏览」搜索 VaultFetch，安装并启用。之后从第三方插件页面检查更新。VaultFetch 不会安装或更新自身。
 
 最低 Obsidian 版本为 **1.13.0**（SecretStorage 与声明式设置页）。代码不依赖 Node.js 或 Electron，并使用实际的配置目录。插件识别与热重载需要 Obsidian 内部管理接口；版本不具备这些能力时，会在写入代码前拒绝操作。
 
 ## 安装私有插件
 
-1. 准备有目标仓库读取权限的 GitHub 凭据；细粒度 PAT 需要 `Contents: read`，具有相应权限的现有 OAuth 凭据也可使用。
+1. 在 VaultFetch 设置中点击「创建 GitHub 令牌」，预填 365 天和 Contents 只读。选择 Only select repositories，勾选需要安装的插件仓库，生成令牌。已有合适凭据可跳过。
 2. 在 VaultFetch 设置中通过原生密钥选择器链接凭据；每个来源也可以单独选择密钥。
 3. 点击「添加插件」，输入 `owner/repository` 或仓库 HTTPS 地址，预览发布版本。
 4. 核对插件身份及兼容要求；若接管已有插件，明确确认后再安装。
@@ -59,7 +55,7 @@ npm run build
 
 开发需要 Node.js 22+。发布标签与 manifest 版本完全一致，例如 `0.1.0`。工作流从标签对应源码构建并上传三个独立附件，运行依赖及许可声明打包到 `main.js`。
 
-正式目录申请通过 [Obsidian Community](https://community.obsidian.md) 提交，需发布者连接 Obsidian 与 GitHub 账号并完成审核。详见 [官方提交指南](https://docs.obsidian.md/plugins/releasing/submit-plugin)。
+安装与发版检查见 [仓库规范](AGENTS.md)。
 
 ## 许可
 

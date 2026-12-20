@@ -15,6 +15,7 @@ const ui = vi.hoisted(() => {
     setAttr() { return this; }
   }
   class Row {
+    descEl = { createEl: vi.fn(() => ({})), prepend: vi.fn() };
     settingEl: Element;
     constructor(parent: Element = new Element()) { this.settingEl = parent.createDiv(); }
     setName() { return this; } setDesc() { return this; } setHeading() { return this; }
@@ -78,4 +79,17 @@ it('reuses a native row without accumulating lists or allowing stale cleanup to 
   expect(setting.settingEl.children).toHaveLength(1); expect(listeners.size).toBe(1);
   if (typeof second === 'function') second();
   expect(setting.settingEl.children).toHaveLength(0); expect(listeners.size).toBe(0);
+});
+
+it('offers a read-only token link before linking and hides setup after linking', () => {
+  const { tab, controller } = setup();
+  const credential = () => rows(tab.getSettingDefinitions()).find(row => row.name === 'Default GitHub credential')!;
+  const setting = new ui.Row();
+  credential().render(setting as unknown as Setting, {} as SettingGroup);
+  expect(setting.descEl.createEl).toHaveBeenCalledWith('a', expect.objectContaining({
+    href: 'https://github.com/settings/personal-access-tokens/new?name=Obsidian-VaultFetch&expires_in=365&contents=read',
+  }));
+  controller.settings.secretName = 'local-name';
+  credential().render(setting as unknown as Setting, {} as SettingGroup);
+  expect(setting.descEl.createEl).toHaveBeenCalledTimes(1);
 });

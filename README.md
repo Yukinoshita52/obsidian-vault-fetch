@@ -17,21 +17,13 @@ Install and update Obsidian plugins from public or private **GitHub Releases**, 
 
 ## Install VaultFetch
 
-VaultFetch is prepared for the Obsidian Community directory but **is not listed yet**. A public GitHub repository or release does not imply directory approval.
-
-While submission is pending:
-
-1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/Yukinoshita52/obsidian-vault-fetch/releases/latest).
-2. Create `vault-fetch` under the vault's configuration folder, in `plugins/`.
-3. Place the three files directly in that folder, refresh the installed plugins list, and enable VaultFetch.
-
-After approval, install it from **Settings → Community plugins → Browse**. VaultFetch itself is updated using Obsidian's native update mechanism; it cannot install or update itself.
+Search for VaultFetch in **Settings → Community plugins → Browse**, install and enable it. Update VaultFetch through Obsidian's community plugin manager. VaultFetch cannot install or update itself.
 
 Requires Obsidian **1.13.0+** for SecretStorage and declarative settings. The implementation avoids Node.js and Electron and uses the vault's configured directory. Desktop and mobile compatibility still depends on Obsidian exposing the required plugin lifecycle methods; VaultFetch checks them before writing plugin code.
 
 ## Use a private repository
 
-1. Create a GitHub credential with read access to the target repository. A fine-grained PAT needs **Contents: read**. Existing OAuth credentials with equivalent access also work; VaultFetch does not restrict token prefixes.
+1. Click **Create GitHub token** in VaultFetch settings. The link requests 365 days and read-only Contents access. Choose **Only select repositories**, select the plugin repositories and generate the token. Skip this step if you already have a suitable credential.
 2. In VaultFetch settings, link the credential using Obsidian's secret selector. Optionally override it for an individual source.
 3. Choose **Add plugin**, enter `owner/repository` or its HTTPS GitHub URL, then preview the release.
 4. Review the identity and compatibility, approve adoption if a plugin with that ID already exists, then install.
@@ -74,7 +66,7 @@ Node.js 22+ is used only for development. Runtime dependencies are bundled into 
 
 A release tag must exactly match `manifest.json`, for example `0.1.0` (not `v0.1.0`). The release workflow builds from the tagged source and uploads `main.js`, `manifest.json` and `styles.css` separately.
 
-Directory submission is through [Obsidian Community](https://community.obsidian.md), following the [official submission guide](https://docs.obsidian.md/plugins/releasing/submit-plugin). It requires the publisher's Obsidian/GitHub account connection and directory review. No submission is implied by this repository.
+See [the release workflow](AGENTS.md) for installation and release checks.
 
 ## License
 

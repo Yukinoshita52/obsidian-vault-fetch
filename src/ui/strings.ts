@@ -4,7 +4,8 @@ const en = {
   intro: 'Install and update from GitHub using Obsidian-managed credentials.',
   loading: 'VaultFetch is starting…', error: 'VaultFetch could not start',
   credentials: 'GitHub access', secret: 'Default GitHub credential',
-  secretHelp: 'Link a device-local secret with access to your private repositories. Public repositories can be used without a credential.',
+  createToken: 'Create GitHub token',
+  secretHelp: 'For private plugins, choose Only select repositories and select your plugin repositories. Contents is read-only. Generate the token, then return here and click Link.',
   startup: 'Check on startup', startupHelp: 'Check managed sources 15 seconds after the workspace is ready.',
   automatic: 'Apply updates automatically', automaticHelp: 'Requires startup checks. Allow updates for sources that also have automatic updates enabled. Updates download and run the publisher’s code.',
   sources: 'Managed plugins', add: 'Add plugin', checkAll: 'Check all',
@@ -25,13 +26,14 @@ const en = {
   executeHelp: 'Installation runs the repository publisher’s code. Install only from sources you trust.',
   saved: 'Saved', installed: 'Plugin installed', save: 'Save options',
   reinstall: 'Reinstall', restartHelp: 'Installing a new release reloads a running plugin and preserves its enabled state.',
-  noSecretSync: 'Credentials are stored by Obsidian SecretStorage. VaultFetch saves only their names and does not synchronize secret values.',
+  noSecretSync: 'Obsidian stores the token on this device. Link it separately on each device.',
 };
 const zh: Record<keyof typeof en, string> = {
   intro: '通过 Obsidian 管理的密钥，从 GitHub 安装并更新插件。',
   loading: 'VaultFetch 正在启动…', error: 'VaultFetch 无法启动',
-  credentials: 'GitHub 访问', secret: '默认 GitHub 密钥',
-  secretHelp: '链接一个有权读取私有仓库的设备密钥。公开仓库可以不设置密钥。',
+  credentials: 'GitHub 访问', secret: 'GitHub 令牌',
+  createToken: '创建 GitHub 令牌',
+  secretHelp: '私有插件需要令牌。在 GitHub 选 Only select repositories，勾选插件仓库即可（Contents 只读）。生成后回来点「链接…」。',
   startup: '启动时检查更新', startupHelp: '工作区就绪 15 秒后，检查已管理的来源。',
   automatic: '自动应用更新', automaticHelp: '需开启启动检查。仅更新同时开启了“自动更新”的来源；这会下载并运行发布者的新代码。',
   sources: '已管理的插件', add: '添加插件', checkAll: '检查全部',
@@ -52,7 +54,7 @@ const zh: Record<keyof typeof en, string> = {
   executeHelp: '安装会运行仓库发布者的代码，请只安装你信任的来源。',
   saved: '已保存', installed: '插件已安装', save: '保存设置',
   reinstall: '重新安装', restartHelp: '安装新版本会重载正在运行的插件，并保留其启用状态。',
-  noSecretSync: '凭据交由 Obsidian SecretStorage 保存。VaultFetch 只记录密钥名称，不同步密钥值。',
+  noSecretSync: '令牌保存在本机钥匙串，其他设备需单独链接。',
 };
 
 export function t(key: keyof typeof en): string {

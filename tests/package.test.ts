@@ -10,7 +10,10 @@ it('builds a source archive without Git metadata and keeps privacy checks active
   const source = join(root, 'source');
   try {
     await cp(project, source, { recursive: true, filter: path => !['.git', 'node_modules', '.dev', 'coverage', 'main.js'].includes(basename(path)) });
-    await cp(join(project, 'node_modules'), join(source, 'node_modules'), { recursive: true });
+    // The source build only uses these dependencies. Avoid copying the entire lint/test toolchain.
+    for (const dependency of ['esbuild', '@esbuild', 'semver', '@noble/hashes']) {
+      await cp(join(project, 'node_modules', dependency), join(source, 'node_modules', dependency), { recursive: true });
+    }
     expect(spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: source }).status).not.toBe(0);
     const build = spawnSync(process.execPath, [join(source, 'scripts/build.mjs')], { cwd: source, encoding: 'utf8', timeout: 15_000 });
     expect(build.status, build.stderr).toBe(0);

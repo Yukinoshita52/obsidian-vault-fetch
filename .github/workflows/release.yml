@@ -18,6 +18,13 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
+      - name: Verify tag, manifest and remote default branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          test "$(node -p 'require("./manifest.json").version')" = "$GITHUB_REF_NAME"
+          test "$(git rev-parse HEAD)" = "$(gh api "repos/$GITHUB_REPOSITORY/commits/$BRANCH" --jq .sha)"
       - run: npm ci --ignore-scripts
       - run: npm run check
       - run: npm run build
@@ -31,3 +38,12 @@ jobs:
       - run: gh release create "$GITHUB_REF_NAME" main.js manifest.json styles.css --verify-tag --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Verify published assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/published"
+          gh release download "$GITHUB_REF_NAME" --dir "$RUNNER_TEMP/published"
+          for file in main.js manifest.json styles.css; do
+            cmp "$file" "$RUNNER_TEMP/published/$(basename "$file")"
+          done

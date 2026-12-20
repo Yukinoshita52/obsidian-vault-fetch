@@ -4,6 +4,8 @@ import type VaultFetchPlugin from '../main';
 import { AddSourceModal, SourceOptionsModal } from './source-modal';
 import { t } from './strings';
 
+const tokenUrl = 'https://github.com/settings/personal-access-tokens/new?name=Obsidian-VaultFetch&expires_in=365&contents=read';
+
 interface SettingRow {
   name: string;
   desc?: string;
@@ -23,7 +25,7 @@ export class VaultFetchSettingsTab extends PluginSettingTab {
   getSettingDefinitions(): SettingDefinitionItem[] { return this.definitions(); }
 
   refreshIndex(): void {
-    const state = JSON.stringify({ ready: !!this.plugin.controller, error: this.plugin.initializationError,
+    const state = JSON.stringify({ ready: !!this.plugin.controller, linked: !!this.plugin.controller?.settings.secretName, error: this.plugin.initializationError,
       sources: this.plugin.controller?.settings.sources.map(source => [source.repository, source.name]) });
     if (state === this.indexedState) return;
     this.update();
@@ -47,7 +49,12 @@ export class VaultFetchSettingsTab extends PluginSettingTab {
     return [
       { name: 'VaultFetch', desc: t('intro'), render: setting => { setting.setHeading(); } },
       { type: 'group', heading: t('credentials'), items: [
-        { name: t('secret'), desc: `${t('secretHelp')} ${t('noSecretSync')}`, render: setting => {
+        { name: t('secret'), aliases: [t('createToken')], desc: controller.settings.secretName ? t('noSecretSync') : t('secretHelp'), render: setting => {
+          if (!controller.settings.secretName) {
+            const link = setting.descEl.createEl('a', { text: t('createToken'), href: tokenUrl,
+              attr: { target: '_blank', rel: 'noopener noreferrer' } });
+            setting.descEl.prepend(link, ' · ');
+          }
           setting.addComponent(el => new SecretComponent(this.app, el).setValue(controller.settings.secretName).onChange(name => {
             void this.plugin.run(() => controller.mutate(next => { next.secretName = name ?? ''; }));
           }));
