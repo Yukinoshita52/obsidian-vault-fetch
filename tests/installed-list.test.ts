@@ -22,7 +22,9 @@ it('folds only verified rows, handles search rebuilds, and restores rows on stop
     let rows = [row('private'), row('public'), row('unmanaged')];
     const button = { setAttr() {}, setText() {}, onclick: () => {}, remove: vi.fn() };
     const list = { querySelectorAll: () => rows, before: vi.fn() };
-    const containerEl = { createEl: () => button, querySelector: () => list };
+    // The native tab may still belong to an inactive settings window that drops new handlers.
+    vi.stubGlobal('createEl', () => button);
+    const containerEl = { createEl: () => ({ ...button, set onclick(_fn: () => void) {} }), querySelector: () => list };
     const app = { setting: { settingTabs: [{ id: 'community-plugins', containerEl }] } } as unknown as App;
     const view = new InstalledList(app);
     const settings = { sources: [{ pluginId: 'private' }, { pluginId: 'public' }] };

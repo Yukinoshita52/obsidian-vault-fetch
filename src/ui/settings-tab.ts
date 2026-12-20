@@ -215,7 +215,7 @@ export class VaultFetchSettingsTab extends PluginSettingTab {
             removal.empty();
             new Setting(removal).setName(source.name).setDesc(t('uninstallHelp').replace('{id}', source.pluginId))
               .addButton(cancel => cancel.setButtonText(t('cancel')).onClick(reset))
-              .addButton(confirm => confirm.setButtonText(t('confirmUninstall')).setWarning().onClick(() => {
+              .addButton(confirm => confirm.setButtonText(t('confirmUninstall')).setDestructive().onClick(() => {
                 confirm.setDisabled(true);
                 void this.plugin.run(() => controller.remove(repository, source));
               }));

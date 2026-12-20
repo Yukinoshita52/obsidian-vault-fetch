@@ -7,8 +7,9 @@ import { t } from './strings';
 // registry, the update map, plugin settings tabs or their search index.
 export function foldRows(root: HTMLElement, ids: Set<string>): () => void {
   const folded = new Set<HTMLElement>();
-  const button = root.createEl('button', { cls: 'vf-private-summary' });
-  button.remove();
+  // Bind in the live document before insertion. The cached tab can still
+  // belong to a closed settings window where new click handlers are dropped.
+  const button = createEl('button', { cls: 'vf-private-summary' });
   let expanded = false;
   const restore = () => {
     for (const row of folded) row.removeClass('vf-folded-private');
