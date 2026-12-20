@@ -44,3 +44,32 @@ describe('Obsidian transport boundary', () => {
     await expect(pending).rejects.toMatchObject({ code: 'cancelled' });
   });
 });
+
+describe('installed plugin controls', () => {
+  function fixture() {
+    const enabledPlugins = new Set(['sample']);
+    const manifests: Record<string, object> = { sample: { id: 'sample', dir: '.obsidian/plugins/sample' } };
+    const uninstallPlugin = vi.fn(async (id: string) => { delete manifests[id]; });
+    const plugins = { enabledPlugins, manifests, plugins: { sample: {} }, uninstallPlugin,
+      disablePluginAndSave: async (id: string) => { enabledPlugins.delete(id); },
+      enablePluginAndSave: async (id: string) => { enabledPlugins.add(id); } };
+    const host = createObsidianHost({ plugins, vault: { configDir: '.obsidian',
+      adapter: { exists: async () => false } } } as unknown as App);
+    return { host, manifests, uninstallPlugin, enabledPlugins };
+  }
+  it('uses native controls to disable, enable and uninstall only the selected plugin', async () => {
+    const { host, uninstallPlugin, enabledPlugins } = fixture();
+    await host.management.setEnabled('sample', false);
+    expect(enabledPlugins.has('sample')).toBe(false);
+    await host.management.setEnabled('sample', true);
+    expect(enabledPlugins.has('sample')).toBe(true);
+    await host.management.uninstall('sample');
+    expect(uninstallPlugin).toHaveBeenCalledWith('sample');
+  });
+  it('refuses to uninstall when a manifest points outside the expected directory', async () => {
+    const { host, manifests, uninstallPlugin } = fixture();
+    manifests.sample = { id: 'sample', dir: '.obsidian/plugins/other' };
+    await expect(host.management.uninstall('sample')).rejects.toMatchObject({ code: 'conflict' });
+    expect(uninstallPlugin).not.toHaveBeenCalled();
+  });
+});

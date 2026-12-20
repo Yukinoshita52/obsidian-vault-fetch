@@ -49,7 +49,7 @@ export function catalog(parent: HTMLElement, app: App, controller: VaultFetchCon
       if (!el.hidden) visible++;
     }
     status.setText(selected && exact ? '' : message || (loading ? t('discovering') : visible ? '' :
-      !query && !secret && !controller.settings.secretName ? '' : t('noResults')));
+      !query && (controller.settings.sources.length || (!secret && !controller.settings.secretName)) ? '' : t('noResults')));
   }
 
   function add(release: PreparedRelease) {

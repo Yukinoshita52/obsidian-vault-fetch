@@ -120,3 +120,15 @@
 .vault-fetch .vf-select:hover .setting-item-name { color: var(--text-accent); }
 .vault-fetch .vf-search button[aria-expanded="true"] { color: var(--text-accent); }
 .vault-fetch .vf-search svg { width: 1em; height: 1em; }
+
+.setting-group.mod-list > .setting-items > .setting-item.vf-folded-private { display: none; }
+.setting-group.mod-list > button.vf-private-summary {
+  margin-bottom: var(--size-4-2);
+  max-width: 100%;
+  height: auto;
+  padding: var(--size-4-2) var(--size-4-3);
+  color: var(--text-muted);
+  white-space: normal;
+  font-size: var(--font-ui-small);
+}
+.vault-fetch .vf-plugin-controls .checkbox-container { flex: none; }

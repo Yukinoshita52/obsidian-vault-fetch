@@ -160,6 +160,12 @@ export class GitHubClient {
     catch { throw new VaultFetchError('release', 'GitHub returned invalid release metadata.'); }
   }
 
+  async isPrivate(input: string): Promise<boolean> {
+    const repo = normalizeRepository(input);
+    const data = object(await this.json('/repos/' + repo));
+    return data?.private === true && typeof data.full_name === 'string' && data.full_name.toLowerCase() === repo.toLowerCase();
+  }
+
   async repositories(page: number, publicSearch = ''): Promise<{ names: string[]; more: boolean }> {
     const size = publicSearch ? 10 : 50;
     const result = await this.json(publicSearch

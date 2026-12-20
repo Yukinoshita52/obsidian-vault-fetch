@@ -5,10 +5,11 @@ import { defaultSettings, parseSettings } from '../src/settings';
 import type { ControllerHost } from '../src/controller';
 import type { InstallOptions, ManagedSource, PluginBuild, PluginManifest, PreparedRelease, VaultFetchSettings } from '../src/types';
 
-const network = vi.hoisted(() => ({ repositories: vi.fn(), prepare: vi.fn(), download: vi.fn() }));
+const network = vi.hoisted(() => ({ isPrivate: vi.fn(), repositories: vi.fn(), prepare: vi.fn(), download: vi.fn() }));
 vi.mock('../src/core/github', async importOriginal => {
   const original = await importOriginal<typeof import('../src/core/github')>();
   return { ...original, GitHubClient: class {
+    isPrivate(...args: unknown[]) { return network.isPrivate(...args); }
     repositories(...args: unknown[]) { return network.repositories(...args); }
     prepare(...args: unknown[]) { return network.prepare(...args); }
     download(...args: unknown[]) { return network.download(...args); }
@@ -268,5 +269,46 @@ describe('plugin discovery', () => {
     network.repositories.mockResolvedValueOnce({ names: ['org/example'], more: false });
     network.prepare.mockRejectedValueOnce(new VaultFetchError('rate-limit', 'Limit', 429));
     await expect(controller.discover(1, 'query', '', () => true, vi.fn())).rejects.toMatchObject({ code: 'rate-limit' });
+  });
+});
+
+describe('native list and managed plugin actions', () => {
+  const prefs = () => ({ ...defaultSettings(), sources: [tracked()], secretName: 'default' });
+  it('requires an installed and positively verified private source, and skips cancelled discovery', async () => {
+    const { controller } = setup(prefs(), true);
+    network.isPrivate.mockResolvedValueOnce(true).mockResolvedValueOnce(false).mockRejectedValueOnce(new Error());
+    expect(await controller.privatePlugins(() => true)).toEqual(new Set(['sample-plugin']));
+    expect(await controller.privatePlugins(() => true)).toEqual(new Set());
+    expect(await controller.privatePlugins(() => true)).toEqual(new Set());
+    expect(await controller.privatePlugins(() => false)).toEqual(new Set());
+    expect(await setup(prefs()).controller.privatePlugins(() => true)).toEqual(new Set());
+    expect(network.isPrivate).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps the plugin installed on stop, and keeps tracking when uninstall fails', async () => {
+    const { controller, host } = setup(prefs(), true);
+    const uninstall = vi.fn().mockRejectedValueOnce(new Error('failed'));
+    host.management = { enabled: () => true, setEnabled: vi.fn(), uninstall };
+    const source = tracked();
+    await expect(controller.remove(source.repository, source)).rejects.toThrow('failed');
+    expect(controller.source(source.repository)).toBeDefined();
+    await controller.remove(source.repository);
+    expect(uninstall).toHaveBeenCalledTimes(1);
+    expect(controller.source(source.repository)).toBeUndefined();
+    await expect(controller.setEnabled(source, false)).rejects.toMatchObject({ code: 'conflict' });
+    expect(host.management.setEnabled).not.toHaveBeenCalled();
+  });
+
+  it('prevents self-management, rejects stale confirmation, and removes successful uninstalls', async () => {
+    const { controller, host } = setup(prefs(), true);
+    host.management = { enabled: () => true, setEnabled: vi.fn(), uninstall: vi.fn() };
+    const source = tracked();
+    await expect(controller.remove('another/repo', source)).rejects.toMatchObject({ code: 'conflict' });
+    await expect(controller.remove(source.repository, tracked({ pluginId: 'vault-fetch' }))).rejects.toMatchObject({ code: 'conflict' });
+    await controller.setEnabled(source, false);
+    expect(host.management.setEnabled).toHaveBeenCalledWith('sample-plugin', false);
+    await controller.remove(source.repository, source);
+    expect(host.management.uninstall).toHaveBeenCalledExactlyOnceWith('sample-plugin');
+    expect(controller.source(source.repository)).toBeUndefined();
   });
 });

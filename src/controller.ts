@@ -9,6 +9,11 @@ import {
 
 export interface ControllerHost {
   transport: HttpTransport;
+  management?: {
+    enabled(id: string): boolean;
+    setEnabled(id: string, enabled: boolean): Promise<void>;
+    uninstall(id: string): Promise<void>;
+  };
   secret(name: string): string | null;
   installed(id: string): PluginManifest | undefined;
   exists(id: string): Promise<boolean>;
@@ -212,10 +217,44 @@ export class VaultFetchController {
     }
   }
 
-  async remove(repository: string): Promise<void> {
+  enabled(source: ManagedSource): boolean {
+    return this.host.management?.enabled(source.pluginId) ?? false;
+  }
+
+  async privatePlugins(active: () => boolean): Promise<Set<string>> {
+    const ids = new Set<string>();
+    for (const source of this.settings.sources) {
+      if (!active() || this.disposed) break;
+      const name = source.secretName || this.settings.secretName;
+      if (!name || source.pluginId === this.selfId || !this.installed(source)) continue;
+      try {
+        if (await this.client(name).isPrivate(source.repository)) ids.add(source.pluginId);
+      } catch { /* Leave unverified repositories visible. */ }
+    }
+    return ids;
+  }
+
+  private controls(source: ManagedSource) {
+    if (!this.host.management || source.pluginId === this.selfId ||
+        this.source(source.repository)?.pluginId !== source.pluginId || this.installed(source)?.id !== source.pluginId) {
+      throw new VaultFetchError('conflict', 'The managed plugin has changed. Refresh the list.');
+    }
+    return this.host.management;
+  }
+
+  async setEnabled(source: ManagedSource, enabled: boolean): Promise<void> {
+    return this.exclusive(source.repository, () => this.controls(source).setEnabled(source.pluginId, enabled));
+  }
+
+  async remove(repository: string, uninstall?: ManagedSource): Promise<void> {
     await this.exclusive(repository, async () => {
       const result = await this.installer.recover();
       if (result.some(item => !item.recovered)) throw new VaultFetchError('rollback', 'Finish recovering interrupted installations before removing a source.');
+      this.assertLive();
+      if (uninstall) {
+        if (repository !== uninstall.repository) throw new VaultFetchError('conflict', 'The selected repository changed.');
+        await this.controls(uninstall).uninstall(uninstall.pluginId);
+      }
       await this.mutate(next => { next.sources = next.sources.filter(s => this.key(s.repository) !== this.key(repository)); });
       this.statuses.delete(this.key(repository));
     });

@@ -33,6 +33,12 @@ Without a token, enter keywords and choose **Search public repositories on GitHu
 
 Updates preserve the target plugin's `data.json` and other non-code files. Automatic updates never silently reinstall a missing plugin or switch a managed plugin to a different ID. **Stop managing** removes only VaultFetch's source record; it does not uninstall the plugin.
 
+## Manage installed plugins
+
+Use the switch on a plugin row to enable or disable it. Expand the row for settings and reinstallation. **Stop managing** keeps all plugin files. **Uninstall** asks for confirmation before Obsidian deletes the whole plugin folder, including settings and local files stored there.
+
+On this device you can collapse managed private plugins in **Community plugins**. This is off by default. When enabled, VaultFetch checks repository visibility via the GitHub API when loading managed sources. Unverified repositories stay visible. Use the group button to reveal the plugins. Obsidian still counts all installed plugins. Stopping management or disabling VaultFetch restores the rows. If Obsidian changes the installed list layout, grouping may be unavailable.
+
 ## Publisher requirements
 
 Each target release must provide:

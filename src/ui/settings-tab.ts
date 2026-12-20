@@ -114,6 +114,10 @@ export class VaultFetchSettingsTab extends PluginSettingTab {
         refresh();
         return () => root.remove();
       } },
+      { name: t('fold'), desc: t('foldHelp'), render: setting => {
+        setting.setName(t('fold')).setDesc(t('foldHelp')).addToggle(toggle => toggle.setValue(this.plugin.foldPrivate)
+          .onChange(enabled => this.plugin.setFoldPrivate(enabled)));
+      } },
     ];
     return rows;
   }
@@ -177,6 +181,11 @@ export class VaultFetchSettingsTab extends PluginSettingTab {
       if (!installed) reinstall();
       else void this.plugin.run(() => controller.check(repository));
     }));
+    if (installed) line.addToggle(toggle => {
+      toggle.setValue(controller.enabled(source)).setDisabled(busy)
+        .onChange(enabled => { void this.plugin.run(() => controller.setEnabled(source, enabled)); });
+      toggle.toggleEl.setAttr('aria-label', t('enablePlugin') + ' · ' + source.name);
+    });
     const more = card.createDiv({ cls: 'vf-options' });
     more.hidden = !this.expanded.get(repository);
     line.addExtraButton(b => {
@@ -197,6 +206,23 @@ export class VaultFetchSettingsTab extends PluginSettingTab {
     new Setting(more).setDesc(t('stopHelp')).addButton(b => b.setButtonText(t('stop')).setDisabled(busy).onClick(() => {
       void this.plugin.run(() => controller.remove(repository));
     }));
+    if (installed) {
+      const removal = more.createDiv();
+      const reset = () => {
+        removal.empty();
+        new Setting(removal).setDesc(t('removeHelp')).addButton(b =>
+          b.setButtonText(t('uninstall')).setDisabled(busy).onClick(() => {
+            removal.empty();
+            new Setting(removal).setName(source.name).setDesc(t('uninstallHelp').replace('{id}', source.pluginId))
+              .addButton(cancel => cancel.setButtonText(t('cancel')).onClick(reset))
+              .addButton(confirm => confirm.setButtonText(t('confirmUninstall')).setWarning().onClick(() => {
+                confirm.setDisabled(true);
+                void this.plugin.run(() => controller.remove(repository, source));
+              }));
+          }));
+      };
+      reset();
+    }
   }
 
   hide(): void {

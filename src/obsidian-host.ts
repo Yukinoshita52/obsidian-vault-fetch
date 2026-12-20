@@ -1,8 +1,10 @@
 import { App, Platform, normalizePath, requestUrl, requireApiVersion } from 'obsidian';
+import { validatePluginId } from './core/github';
 import { FileStore, HttpTransport, PluginLifecycle, PluginManifest, VaultFetchError } from './types';
 
 interface CommunityPlugins {
-  manifests: Record<string, PluginManifest | undefined>;
+  manifests: Record<string, (PluginManifest & { dir?: string }) | undefined>;
+  uninstallPlugin(id: string): Promise<void>;
   plugins: Record<string, unknown>;
   enabledPlugins: Set<string>;
   loadManifests(): Promise<void>;
@@ -16,6 +18,11 @@ interface CommunityPlugins {
 // Keep the capability check and the compatibility boundary in this one adapter.
 function registry(app: App): CommunityPlugins | undefined {
   return (app as App & { plugins?: CommunityPlugins }).plugins;
+}
+
+export function installedListRoot(app: App): HTMLElement | undefined {
+  const settings = (app as App & { setting?: { settingTabs?: { id: string; containerEl: HTMLElement }[] } }).setting;
+  return settings?.settingTabs?.find(tab => tab.id === 'community-plugins')?.containerEl;
 }
 
 export function openSettings(app: App, id: string): void {
@@ -96,8 +103,33 @@ export function createObsidianHost(app: App, signal?: AbortSignal) {
       }
     },
   };
+  const verified = (id: string) => {
+    const api = registry(app);
+    const manifest = api?.manifests[validatePluginId(id)];
+    if (!api || !manifest || manifest.id !== id || manifest.dir !== app.vault.configDir + '/plugins/' + id) {
+      throw new VaultFetchError('conflict', 'The installed plugin directory could not be verified.');
+    }
+    return api;
+  };
+  const management = {
+    enabled: (id: string) => registry(app)?.enabledPlugins.has(id) ?? false,
+    async setEnabled(id: string, enabled: boolean) {
+      const api = verified(id);
+      if (enabled) await api.enablePluginAndSave(id);
+      else await api.disablePluginAndSave(id);
+      if (api.enabledPlugins.has(id) !== enabled || (enabled && !api.plugins[id])) {
+        throw new VaultFetchError('lifecycle', 'Obsidian could not change the plugin state.');
+      }
+    },
+    async uninstall(id: string) {
+      const api = verified(id);
+      const path = app.vault.configDir + '/plugins/' + id;
+      await api.uninstallPlugin(id);
+      if (api.manifests[id] || await files.exists(path)) throw new VaultFetchError('lifecycle', 'Obsidian could not remove the plugin.');
+    },
+  };
   return {
-    files, lifecycle, transport,
+    files, lifecycle, transport, management,
     installed: (id: string) => registry(app)?.manifests?.[id],
     compatible: (manifest: PluginManifest) => requireApiVersion(manifest.minAppVersion) && !(Platform.isMobile && manifest.isDesktopOnly),
   };

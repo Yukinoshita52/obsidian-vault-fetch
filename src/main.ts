@@ -4,6 +4,7 @@ import { VaultFetchController, safeError } from './controller';
 import { createObsidianHost, openSettings } from './obsidian-host';
 import { parseSettings } from './settings';
 import { VaultFetchSettingsTab } from './ui/settings-tab';
+import { InstalledList } from './ui/installed-list';
 import { t } from './ui/strings';
 
 const SESSION = Symbol.for('vault-fetch.install-session');
@@ -14,6 +15,9 @@ export default class VaultFetchPlugin extends Plugin {
   controller?: VaultFetchController;
   initializationError = '';
   private changed = new Set<() => void>();
+  private installedList?: InstalledList;
+  private readonly foldKey = 'vault-fetch:fold-private';
+  foldPrivate = false;
   private stopped = false;
   private abort = new AbortController();
   private initializing: Promise<void> = Promise.resolve();
@@ -51,6 +55,7 @@ export default class VaultFetchPlugin extends Plugin {
       });
       controller = new VaultFetchController(settings, {
         transport: host.transport,
+        management: host.management,
         secret: name => name ? this.app.secretStorage.getSecret(name) : null,
         installed: host.installed,
         exists: id => host.files.exists(`${this.app.vault.configDir}/plugins/${id}`),
@@ -62,6 +67,8 @@ export default class VaultFetchPlugin extends Plugin {
       await controller.recover();
       if (this.stopped) { controller.dispose(); return; }
       this.controller = controller;
+      this.foldPrivate = this.app.loadLocalStorage(this.foldKey) === true;
+      this.installedList = new InstalledList(this.app);
       this.refresh();
       this.app.workspace.onLayoutReady(() => {
         if (this.stopped || !this.controller?.settings.checkOnStartup) return;
@@ -76,7 +83,14 @@ export default class VaultFetchPlugin extends Plugin {
     return () => this.changed.delete(callback);
   }
 
+  setFoldPrivate(enabled: boolean): void {
+    this.app.saveLocalStorage(this.foldKey, enabled);
+    this.foldPrivate = enabled;
+    this.refresh();
+  }
+
   private refresh(): void {
+    if (this.controller && !this.stopped) this.installedList?.sync(this.controller, this.foldPrivate);
     try { this.settingsTab?.refreshIndex(); } catch { /* A settings window may close during initialization. */ }
     for (const listener of [...this.changed]) { try { listener(); } catch { /* Detached settings windows may close during a refresh. */ } }
   }
@@ -93,6 +107,7 @@ export default class VaultFetchPlugin extends Plugin {
 
   onunload(): void {
     this.stopped = true;
+    this.installedList?.dispose();
     this.abort.abort();
     this.controller?.dispose();
     this.initializingController?.dispose();

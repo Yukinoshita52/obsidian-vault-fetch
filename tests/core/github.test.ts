@@ -164,3 +164,12 @@ describe('repository picker', () => {
     expect(http.calls[0]?.headers.Authorization).toBeUndefined();
   });
 });
+
+it('checks the repository identity before treating a source as private', async () => {
+  const http = new Transport().reply({ full_name: 'OTHER/id', private: true })
+    .reply({ full_name: 'Owner/id', private: false }).reply({ full_name: 'Owner/ID', private: true });
+  const client = new GitHubClient(http, () => 'test');
+  expect(await client.isPrivate('owner/id')).toBe(false);
+  expect(await client.isPrivate('owner/id')).toBe(false);
+  expect(await client.isPrivate('owner/id')).toBe(true);
+});
