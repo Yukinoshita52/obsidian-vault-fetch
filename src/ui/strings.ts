@@ -1,9 +1,8 @@
 import { getLanguage } from 'obsidian';
 
 const en = {
-  fold: 'Collapse private plugins in Community plugins',
-  foldHelp: 'On this device, group verified private plugins managed by VaultFetch. The installed count still includes them.',
-  showPrivate: 'Show {n} private plugins managed by VaultFetch', collapsePrivate: 'Collapse {n} private plugins managed by VaultFetch',
+  fold: 'Hide private plugins in Community plugins',
+  foldHelp: 'On this device, hide verified private plugins managed by VaultFetch from the installed list. Their settings tabs and the installed count are preserved. Manage these plugins in VaultFetch.',
   enablePlugin: 'Enable plugin', uninstall: 'Uninstall', confirmUninstall: 'Delete plugin and settings',
   removeHelp: 'Remove the plugin and its local settings.',
   uninstallHelp: 'Obsidian will delete the entire {id} plugin folder, including settings and local files. This cannot be undone.',
@@ -39,9 +38,8 @@ const en = {
   reinstall: 'Reinstall', restartHelp: 'Installing a new release reloads a running plugin and preserves its enabled state.',
 };
 const zh: Record<keyof typeof en, string> = {
-  fold: '在第三方插件列表中折叠私有插件',
-  foldHelp: '仅在本机折叠已由 VaultFetch 管理并确认是私有的插件。已安装总数仍包含它们。',
-  showPrivate: '显示 VaultFetch 管理的 {n} 个私有插件', collapsePrivate: '收起 VaultFetch 管理的 {n} 个私有插件',
+  fold: '在第三方插件列表中隐藏私有插件',
+  foldHelp: '仅在本机的已安装列表中隐藏由 VaultFetch 管理并确认是私有的插件，保留左侧插件设置入口与已安装总数。请在 VaultFetch 内管理这些插件。',
   enablePlugin: '启用插件', uninstall: '卸载', confirmUninstall: '删除插件和配置',
   removeHelp: '删除本机插件及其配置。',
   uninstallHelp: 'Obsidian 将删除整个 {id} 插件目录，包括配置和目录内的所有本地文件。此操作无法撤销。',

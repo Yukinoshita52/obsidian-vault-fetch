@@ -21,11 +21,16 @@ it('folds only verified rows, handles search rebuilds, and restores rows on stop
     };
     let rows = [row('private'), row('public'), row('unmanaged')];
     const button = { setAttr() {}, setText() {}, onclick: () => {}, remove: vi.fn() };
+    const createElement = vi.fn(() => button);
     const list = { querySelectorAll: () => rows, before: vi.fn() };
     // The native tab may still belong to an inactive settings window that drops new handlers.
-    vi.stubGlobal('createEl', () => button);
-    const containerEl = { createEl: () => ({ ...button, set onclick(_fn: () => void) {} }), querySelector: () => list };
-    const app = { setting: { settingTabs: [{ id: 'community-plugins', containerEl }] } } as unknown as App;
+    vi.stubGlobal('createEl', createElement);
+    const sidebarRow = row('private');
+    const sidebarTab = { id: 'private', containerEl: sidebarRow };
+    const containerEl = { createEl: () => ({ ...button, set onclick(_fn: () => void) {} }),
+      querySelector: vi.fn((selector: string) => selector === '.setting-group.mod-list > .setting-items' ? list : null) };
+    const settingTabs = [{ id: 'community-plugins', containerEl }, sidebarTab];
+    const app = { setting: { settingTabs } } as unknown as App;
     const view = new InstalledList(app);
     const settings = { sources: [{ pluginId: 'private' }, { pluginId: 'public' }] };
     const controller = { settings, installed: () => ({ version: '1.0.0' }),
@@ -36,9 +41,10 @@ it('folds only verified rows, handles search rebuilds, and restores rows on stop
     view.sync(controller, true);
     await Promise.resolve();
     expect(hidden()).toEqual(['private']);
-    button.onclick();
-    expect(hidden()).toEqual([]);
-    button.onclick();
+    expect(createElement).not.toHaveBeenCalled();
+    expect(list.before).not.toHaveBeenCalled();
+    expect(settingTabs).toContain(sidebarTab);
+    expect(sidebarRow.classes.size).toBe(0);
     rows = [row('private')];
     rerender();
     expect(hidden()).toEqual(['private']);

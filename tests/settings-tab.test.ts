@@ -113,7 +113,7 @@ it('opens GitHub access for setup and keeps the creation link when linked', () =
 it('keeps update toggles searchable and shows a single collapsed group by default', () => {
   const { tab } = setup();
   const items = rows(tab.getSettingDefinitions());
-  expect(items.map(row => row.name)).toEqual(['Plugin manager', 'Default GitHub credential', 'Updates', 'Collapse private plugins in Community plugins']);
+  expect(items.map(row => row.name)).toEqual(['Plugin manager', 'Default GitHub credential', 'Updates', 'Hide private plugins in Community plugins']);
   const updates = items[2]!;
   expect(updates.aliases).toContain('Check on startup');
   const setting = new ui.Row();
